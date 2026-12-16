@@ -224,6 +224,7 @@ async def async_setup_entry(
                         tariff_entity=tariff_entity,
                         parent_meter=meter_slug,
                         live_update_interval=live_update_interval,
+                        entity_id=f"sensor.{slugify(f'{meter_slug}_{tariff}')}",
                     )
                 )
         else:
@@ -245,6 +246,11 @@ async def async_setup_entry(
                     tariff_entity=None,
                     parent_meter=meter_slug,
                     live_update_interval=live_update_interval,
+                    # Pin the id to the YAML key: the meter sits on its source's
+                    # device, and without a pinned id Home Assistant would prefix
+                    # the device name (sensor.<source>_<meter>). Only a new
+                    # registry entry takes it; existing ones keep their id.
+                    entity_id=f"sensor.{meter_slug}",
                 )
             )
 

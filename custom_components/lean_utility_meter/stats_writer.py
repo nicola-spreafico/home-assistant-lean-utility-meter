@@ -21,6 +21,7 @@ from homeassistant.components.recorder.models import (
 )
 from homeassistant.components.recorder.statistics import (
     async_import_statistics,
+    get_last_statistics,
     statistics_during_period,
 )
 from homeassistant.util import dt as dt_util
@@ -36,6 +37,74 @@ _LOGGER = logging.getLogger(__name__)
 # A final (reset-time) capture that runs within this window after a cycle
 # boundary belongs to the cycle that just closed, not to the new one.
 ROLLOVER_GRACE_SECONDS = 600
+
+# Rows the base-sum fallback reads, newest first. Besides the closing row it
+# looks for, the newest rows can include the running cycle's own row and,
+# right after a rollover, the new cycle's row: a handful is plenty.
+BASE_FALLBACK_ROWS = 5
+
+
+def _latest_sum_before(rows_newest_first, before) -> tuple[float, object] | None:
+    """Return (sum, start) of the newest row that starts strictly before `before`."""
+    for stat in rows_newest_first:
+        s_start = parse_stat_start(stat_field(stat, "start"))
+        if s_start and s_start < before:
+            return (stat_field(stat, "sum") or 0.0), s_start
+    return None
+
+
+async def _async_find_base_sum(meter: LeanUtilityMeterSensor, statistic_id: str, stat_timestamp, cycle) -> float:
+    """Cumulative sum the running cycle builds on: the sum of the latest row before it.
+
+    Fast path: look back to the previous cycle's start, so its closing row is
+    found even for cycles longer than a few days (monthly, quarterly, yearly).
+
+    Fallback: when the previous cycle has no row at all (Home Assistant down
+    for a whole cycle, a migration, an import that left a hole), continue from
+    the latest row before the running cycle, however old. Restarting from 0
+    instead would make the cumulative sum drop by the whole history, which
+    statistics consumers (Energy Dashboard, statistics graphs) show as a huge
+    negative value for that period.
+    """
+    recorder = get_recorder_instance(meter.hass)
+    start_search = get_period_start(stat_timestamp - timedelta(hours=1), cycle)
+    stats_map = await recorder.async_add_executor_job(
+        statistics_during_period,
+        meter.hass,
+        start_search,
+        None,  # end_time = now
+        [statistic_id],
+        "hour",
+        None,
+        {"sum"},
+    )
+    found = _latest_sum_before(reversed(stats_map.get(statistic_id) or []), stat_timestamp)
+    if found is not None:
+        _LOGGER.info("%s: Found base sum %s at %s", statistic_id, found[0], found[1])
+        return found[0]
+
+    last_map = await recorder.async_add_executor_job(
+        get_last_statistics,
+        meter.hass,
+        BASE_FALLBACK_ROWS,
+        statistic_id,
+        False,  # convert_units
+        {"sum"},
+    )
+    found = _latest_sum_before(last_map.get(statistic_id) or [], stat_timestamp)
+    if found is not None:
+        _LOGGER.warning(
+            "%s: no statistics row since %s (previous cycle): continuing the sum from "
+            "the last row at %s (sum %s) instead of restarting from 0",
+            statistic_id,
+            start_search,
+            found[1],
+            found[0],
+        )
+        return found[0]
+
+    _LOGGER.debug("%s: No previous statistics found, starting from 0", statistic_id)
+    return 0.0
 
 
 async def async_capture_and_write_stats(meter: LeanUtilityMeterSensor, is_final: bool = False) -> None:
@@ -82,43 +151,13 @@ async def async_capture_and_write_stats(meter: LeanUtilityMeterSensor, is_final:
                 except (ValueError, TypeError):
                     pass
 
-    last_sum = 0.0
     try:
-        # Look back to the previous cycle's start so its closing row is found
-        # even for cycles longer than a few days (monthly, quarterly, yearly).
-        start_search = get_period_start(stat_timestamp - timedelta(hours=1), cycle)
-        stats_map = await get_recorder_instance(meter.hass).async_add_executor_job(
-            statistics_during_period,
-            meter.hass,
-            start_search,
-            None, # end_time = now
-            [statistic_id],
-            "hour",
-            None,
-            {"sum"}
-        )
-
-        if statistic_id in stats_map and stats_map[statistic_id]:
-            stats_list = stats_map[statistic_id]
-
-            base_sum = 0.0
-            found = False
-
-            # We need the highest sum from a point strictly BEFORE today's start
-            for stat in reversed(stats_list):
-                s_start = parse_stat_start(stat_field(stat, "start"))
-
-                if s_start and s_start < stat_timestamp:
-                    base_sum = stat_field(stat, "sum") or 0.0
-                    found = True
-                    _LOGGER.info("%s: Found base sum %s at %s", statistic_id, base_sum, s_start)
-                    break
-
-            last_sum = base_sum if found else 0.0
-        else:
-            _LOGGER.debug("%s: No statistics found in period, starting from 0", statistic_id)
+        last_sum = await _async_find_base_sum(meter, statistic_id, stat_timestamp, cycle)
     except Exception as err:
-        _LOGGER.error("Error retrieving base statistics for %s: %s", statistic_id, err)
+        # Writing current_val alone as the sum would reset the cumulative sum:
+        # skip this capture and let the next one (5 minutes at most) retry.
+        _LOGGER.error("Error retrieving base statistics for %s, statistics not written: %s", statistic_id, err)
+        return
 
     new_sum = last_sum + current_val
 

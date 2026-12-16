@@ -28,6 +28,12 @@ One caveat: recovery protects each **Lean** meter individually. If a Lean meter'
 
 Related detail: the final snapshot taken at rollover is anchored to the row of the cycle that just **ended**. Each cycle's row therefore closes with its exact final total (not the last live upsert, which could undercount by up to 5 minutes), and the new cycle's row never transiently holds the previous cycle's total.
 
+## A Whole Cycle Without Rows
+
+Each cycle's row carries the cumulative `sum`, computed as the `sum` of the latest row before it plus the cycle value. The writer looks for that row in the previous cycle first. If the previous cycle has no row at all — Home Assistant down for longer than a full cycle (an hour is enough for `hourly` meters), a migration, an import that left a hole — it continues from the latest row before the running cycle, however old, and logs a `WARNING` naming the gap.
+
+Before 1.2.3 the sum restarted from `0` in that case: the cumulative sum dropped by the whole history, and statistics consumers (Energy Dashboard, statistics graphs) showed it as a huge negative value for that period. Rows written that way can be repaired with **Developer Tools → Statistics → Adjust sum**, or the `recorder/adjust_sum_statistics` WebSocket command, on the first row after the gap.
+
 ## Home Assistant Down or Restarting at Cycle End
 
 If Home Assistant is down or restarting exactly around cycle rollover (for example around midnight for a daily cycle), the source sensor may already have reset to `0` when Lean performs the final snapshot.
