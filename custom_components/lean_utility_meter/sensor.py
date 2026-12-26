@@ -275,7 +275,10 @@ def register_entity_services() -> None:
     )
     platform.async_register_entity_service(
         "import_history",
-        {vol.Required("source_entity"): cv.entity_id},
+        {
+            vol.Required("source_entity"): cv.entity_id,
+            vol.Optional("use_closing_state", default=False): cv.boolean,
+        },
         "async_import_history",
         supports_response=SupportsResponse.ONLY,
     )
