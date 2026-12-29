@@ -27,10 +27,10 @@ from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.typing import UNDEFINED, ConfigType, DiscoveryInfoType
+from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 from homeassistant.util import slugify
 
-from .const import DOMAIN
+from .const import DOMAIN, INHERIT
 from .entity import LeanUtilityMeterSensor
 
 
@@ -70,11 +70,11 @@ def meter_from_spec(hass: HomeAssistant, spec: dict) -> LeanUtilityMeterSensor:
         parent_meter=spec.get("parent_meter", spec["unique_id"]),
         live_update_interval=spec.get("live_update_interval", timedelta(minutes=5)),
         entity_id=spec.get("entity_id"),
-        force_unit_of_measurement=spec.get("unit_of_measurement", UNDEFINED),
-        force_device_class=spec.get("device_class", UNDEFINED),
-        force_state_class=spec.get("state_class", UNDEFINED),
+        force_unit_of_measurement=spec.get("unit_of_measurement", INHERIT),
+        force_device_class=spec.get("device_class", INHERIT),
+        force_state_class=spec.get("state_class", INHERIT),
         force_suggested_display_precision=spec.get(
-            "suggested_display_precision", UNDEFINED
+            "suggested_display_precision", INHERIT
         ),
     )
     # Only meaningful when the meter is added by a config-entry-backed platform;
