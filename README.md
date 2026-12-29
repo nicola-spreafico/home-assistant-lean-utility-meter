@@ -1,6 +1,6 @@
 # Lean Utility Meter
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![Marketplace Custom](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Validate](https://github.com/nicola-spreafico/home-assistant-lean-utility-meter/actions/workflows/validate.yml/badge.svg)](https://github.com/nicola-spreafico/home-assistant-lean-utility-meter/actions/workflows/validate.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/nicola-spreafico/home-assistant-lean-utility-meter)](https://github.com/nicola-spreafico/home-assistant-lean-utility-meter/releases)
 [![License: GPL-3.0](https://img.shields.io/github/license/nicola-spreafico/home-assistant-lean-utility-meter)](LICENSE)
@@ -34,17 +34,27 @@ The result: reactive dashboards in the short term, a dramatically lighter databa
 
 ## Installation
 
-### HACS
+### Marketplace (Home Assistant 2026.11 or newer)
 
-[![Install with HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nicola-spreafico&repository=home-assistant-lean-utility-meter&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=nicola-spreafico&repository=home-assistant-lean-utility-meter&category=integration)
+
+The Marketplace is built into Home Assistant and replaces HACS. Use the button
+above, or:
+
+1. Open **Settings > Marketplace** and select **Add from link**.
+2. Enter `nicola-spreafico/home-assistant-lean-utility-meter` and select **Add**.
+   Connect your GitHub account if the Marketplace asks for it.
+3. Open **Lean Utility Meter** in the list and select **Install**.
+4. Restart Home Assistant if a repair asks for it.
+
+### HACS (Home Assistant 2026.10 or older)
 
 Use [Install Lean Utility Meter with HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=nicola-spreafico&repository=home-assistant-lean-utility-meter&category=integration), or:
 
 1. Open HACS.
-2. Add this repository as a custom repository.
-3. Select **Integration** as the repository category.
-4. Install **Lean Utility Meter**.
-5. Restart Home Assistant.
+2. Add this repository as a custom repository, with the **Integration** type.
+3. Install **Lean Utility Meter**.
+4. Restart Home Assistant.
 
 ### Manual installation
 

@@ -310,9 +310,9 @@ class LeanUtilityMeterSensor(UtilityMeterSensor):
         """Calibrate the utility meter."""
         await calibrate.async_calibrate(self, **kwargs)
 
-    async def async_import_history(self, source_entity: str) -> ServiceResponse:
+    async def async_import_history(self, source_entity: str, use_closing_state: bool = False) -> ServiceResponse:
         """Perform legacy import from a source entity into this lean utility meter."""
-        return await import_history.async_import_history(self, source_entity)
+        return await import_history.async_import_history(self, source_entity, use_closing_state)
 
     async def async_thin_history(self, **kwargs: Any) -> ServiceResponse:
         """Perform retroactive history thinning to consolidate duplicate points."""

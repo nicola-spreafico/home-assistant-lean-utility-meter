@@ -20,9 +20,11 @@ Each service has a different **scope**: some only touch already-closed cycles, s
 
 **`lean_utility_meter.import_history`** — imports historical statistics from a source into the Lean target.
 
-- Input: target Lean `entity_id`, `source_entity`
-- Notes: current active cycle is explicitly excluded from the search window; import is blocked if target already has past-cycle data, for safety
-- Output: `status`, `imported_points`, `source_entity`, `target_entity`
+- Input: target Lean `entity_id`, `source_entity`, optional `use_closing_state` (default `false`)
+- Notes: only periods *before* the target's own first row are imported, and never the current cycle. Rows the target already has keep their start and state; their cumulative sum is shifted by one common amount so the two parts form a continuous series, and the change of each period does not move
+- `use_closing_state: true`: for sources whose state is right at the end of the period but whose sum is not, such as template sensors that copy a meter just before it resets. The value comes from the last row of each period and the sum is rebuilt from those values
+- A period the target only covers partially (it was created halfway through) is left as it is
+- Output: `status`, `imported_points`, `existing_points`, `first_period`, `last_period`, `rejected_rows`, `source_entity`, `target_entity`
 - **When to use it**: during a [parallel migration](migration.md#scenario-2-smooth-parallel-migration-with-import), to backfill a brand-new Lean entity with the past history of the old meter so dashboards don't show a gap or a discontinuity when you cut over.
 
 ## Current cycle only

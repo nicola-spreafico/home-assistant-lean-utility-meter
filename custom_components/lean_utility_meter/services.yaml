@@ -49,6 +49,12 @@ import_history:
       required: true
       selector:
         entity: {}
+    use_closing_state:
+      name: Use Closing State
+      description: Take each period's value from its last recorded state and rebuild the cumulative sum from those values. Turn it on when the source is a snapshot sensor, whose sum goes up and down with its state.
+      default: false
+      selector:
+        boolean: {}
 
 clear_history:
   name: Clear History
